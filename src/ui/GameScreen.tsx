@@ -13,7 +13,7 @@ import type { Tile } from '../core/types';
 import { tileName, toCounts } from '../core/tiles';
 import { shanten } from '../core/shanten';
 import { currentDora } from '../core/wall';
-import { achievableYakuIds, getReactionAdvice, getTurnAdvice, getWarnings } from '../advisor/advisor';
+import { achievableYakuIds, getReactionAdvice, getTurnAdvice, getWaitsInfo, getWarnings } from '../advisor/advisor';
 import { generateReview } from '../advisor/review';
 import type { Progress } from '../data/progress';
 import { TileBack, TileView } from './Tile';
@@ -138,8 +138,15 @@ export function GameScreen(props: GameScreenProps) {
   }, [version, adviceVisible, assistLevel]);
 
   const warnings = useMemo(() => {
-    if (assistLevel !== 2 || !myTurn) return [];
+    if (assistLevel === 3 || !myTurn) return [];
     return getWarnings(g, HUMAN);
+  }, [version, assistLevel]);
+
+  // Lv1: 手番以外でもテンパイ中は「何待ち+概算点数」を常時表示
+  const waitsPanel = useMemo(() => {
+    if (assistLevel !== 1 || myTurn || humanReacting) return null;
+    if (g.phase !== 'turn' && g.phase !== 'reaction') return null;
+    return getWaitsInfo(g, HUMAN);
   }, [version, assistLevel]);
 
   const dexAchievable = useMemo(
@@ -276,6 +283,9 @@ export function GameScreen(props: GameScreenProps) {
         />
       )}
       {warnings.length > 0 && <WarnBanner items={warnings} onRuleClick={(id) => setRuleId(id)} />}
+      {waitsPanel && (
+        <AdvicePanel title="いまの待ち" items={[waitsPanel]} onRuleClick={(id) => setRuleId(id)} />
+      )}
 
       <div className="my-zone">
         <div className="my-status">
